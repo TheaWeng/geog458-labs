@@ -1,0 +1,130 @@
+{
+  "dataset": "SDOT Collisions All Years — 2025 subset",
+  "source_url": "https://data-seattlecitygis.opendata.arcgis.com/datasets/5b98ff2b96b34af5b1e774cd9ec1f202_0/explore",
+  "source_file": "SDOT_Collisions_All_Years_1_8927401133139421463.geojson",
+  "source_sha256": "8cf69b2f1b5e4723c27edfaedd8e661c8fb3913a6021d6250a5cca930ad684ff",
+  "source_records": 263779,
+  "year": 2025,
+  "selection": "Calendar year 2025 from INCDATE. This is a snapshot of recorded collisions, not a claim that all collisions were reported.",
+  "date_min": "2025-01-01",
+  "date_max": "2025-12-31",
+  "records_2025": 5765,
+  "records_with_coordinates": 5635,
+  "records_without_coordinates": 130,
+  "duplicate_INCKEY": 0,
+  "coordinate_system": "WGS 84 longitude, latitude (EPSG:4326)",
+  "processing": [
+    "Selected 2025 using INCDATE; preserved original date/time strings.",
+    "Kept each unique INCKEY and original point coordinates; no coordinate rounding or fabricated locations.",
+    "Retained null-geometry records for transparent all-record counts.",
+    "Removed unused properties, including internal report and diagram paths.",
+    "Added date (YYYY-MM-DD), month (1–12), has_location, and feature ID from INCKEY."
+  ],
+  "chart_note": "Use all_records when charting every 2025 record; use with_coordinates when matching the displayed point population. Label the chosen basis.",
+  "monthly_counts": [
+    {
+      "month": 1,
+      "all_records": 432,
+      "with_coordinates": 427,
+      "without_coordinates": 5
+    },
+    {
+      "month": 2,
+      "all_records": 425,
+      "with_coordinates": 420,
+      "without_coordinates": 5
+    },
+    {
+      "month": 3,
+      "all_records": 545,
+      "with_coordinates": 535,
+      "without_coordinates": 10
+    },
+    {
+      "month": 4,
+      "all_records": 490,
+      "with_coordinates": 476,
+      "without_coordinates": 14
+    },
+    {
+      "month": 5,
+      "all_records": 513,
+      "with_coordinates": 498,
+      "without_coordinates": 15
+    },
+    {
+      "month": 6,
+      "all_records": 494,
+      "with_coordinates": 463,
+      "without_coordinates": 31
+    },
+    {
+      "month": 7,
+      "all_records": 520,
+      "with_coordinates": 511,
+      "without_coordinates": 9
+    },
+    {
+      "month": 8,
+      "all_records": 434,
+      "with_coordinates": 428,
+      "without_coordinates": 6
+    },
+    {
+      "month": 9,
+      "all_records": 403,
+      "with_coordinates": 395,
+      "without_coordinates": 8
+    },
+    {
+      "month": 10,
+      "all_records": 510,
+      "with_coordinates": 507,
+      "without_coordinates": 3
+    },
+    {
+      "month": 11,
+      "all_records": 491,
+      "with_coordinates": 482,
+      "without_coordinates": 9
+    },
+    {
+      "month": 12,
+      "all_records": 508,
+      "with_coordinates": 493,
+      "without_coordinates": 15
+    }
+  ],
+  "severity_counts": [
+    {
+      "code": "1",
+      "description": "Property Damage Only Collision",
+      "all_records": 3916,
+      "with_coordinates": 3806
+    },
+    {
+      "code": "2",
+      "description": "Injury Collision",
+      "all_records": 1588,
+      "with_coordinates": 1580
+    },
+    {
+      "code": "3",
+      "description": "Serious Injury Collision",
+      "all_records": 220,
+      "with_coordinates": 217
+    },
+    {
+      "code": "4",
+      "description": "Fatal Collision",
+      "all_records": 30,
+      "with_coordinates": 29
+    },
+    {
+      "code": null,
+      "description": "Unknown",
+      "all_records": 11,
+      "with_coordinates": 3
+    }
+  ]
+}

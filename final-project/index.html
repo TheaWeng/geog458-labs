@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seattle Traffic Collisions, 2025</title>
+
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.8.0/mapbox-gl.js"></script>
+
+  <link
+    href="https://api.mapbox.com/mapbox-gl-js/v3.8.0/mapbox-gl.css"
+    rel="stylesheet">
+
+  <link href="./style.css" rel="stylesheet">
+</head>
+
+<body>
+  <div id="map" aria-label="Seattle collision story map"></div>
+
+  <nav id="chapter-nav" aria-label="Story chapters"></nav>
+
+  <p id="map-status" role="status">Loading map…</p>
+
+  <details id="legend" open>
+    <summary>Collision severity</summary>
+    <p><span class="dot property"></span>Property damage only</p>
+    <p><span class="dot injury"></span>Injury</p>
+    <p><span class="dot serious"></span>Serious injury</p>
+    <p><span class="dot fatal"></span>Fatal</p>
+    <p><span class="dot unknown"></span>Unknown</p>
+    <p><span class="street-line"></span>Street reference</p>
+
+    <p class="selection-note">
+      A black outline marks the selected collision.
+    </p>
+
+    <button id="clear-selection" type="button" disabled>
+      Clear selection
+    </button>
+
+    <p id="street-name">Street: —</p>
+  </details>
+
+  <main id="story">
+    <header id="header">
+      <div class="intro">
+        <p class="eyebrow" id="byline"></p>
+        <h1 id="title"></h1>
+        <p id="subtitle"></p>
+
+        <p id="data-count" role="status">Loading data…</p>
+
+        <p class="hint">
+          Scroll through the chapters.
+          Click a collision point for details.
+          Zoom in to inspect individual locations.
+        </p>
+
+        <a class="start-link" href="#overview">
+          Scroll to explore ↓
+        </a>
+      </div>
+    </header>
+
+    <div id="features"></div>
+
+    <section id="comparison-maps" aria-labelledby="comparison-title">
+      <h2 id="comparison-title">Two Local Views</h2>
+
+      <p>
+        These supplementary maps show all located 2025 records within each displayed view.
+      </p>
+
+      <div class="comparison-grid">
+        <article class="comparison-card">
+          <h3>Downtown Seattle</h3>
+          <div
+            id="downtown-map"
+            class="small-map"
+            aria-label="Supplementary map of downtown collisions">
+          </div>
+          <p class="small-map-status" id="downtown-status">
+            Loading local map…
+          </p>
+        </article>
+
+        <article class="comparison-card">
+          <h3>University District</h3>
+          <div
+            id="university-map"
+            class="small-map"
+            aria-label="Supplementary map of University District collisions">
+          </div>
+          <p class="small-map-status" id="university-status">
+            Loading local map…
+          </p>
+        </article>
+      </div>
+
+      <p class="comparison-note">
+        Colors follow the main map legend. These views do not
+        define neighborhood boundaries or measure travel risk.
+      </p>
+    </section>
+
+    <footer id="footer">
+      <p>
+        Sources:
+        <a href="https://catalog.data.gov/dataset/sdot-collisions-all-years"
+           target="_blank" rel="noopener">
+          SDOT Collisions All Years
+        </a>
+        and
+        <a href="https://catalog.data.gov/dataset/seattle-streets"
+           target="_blank" rel="noopener">
+          Seattle Streets
+        </a>.
+      </p>
+
+      <p>
+        Records without coordinates are included in the total
+        but cannot be shown as points. Streets provide geographic
+        context and are not a historical reconstruction of 2025.
+      </p>
+
+      <p>
+        These are recorded collisions, not a measure of collision
+        risk per traveler or trip.
+      </p>
+
+      <p>
+        By Thea Weng · GEOG 458.
+        Built with Mapbox GL JS using the Lab 7 storymap structure.
+      </p>
+
+      <a href="#header">Back to the beginning ↑</a>
+    </footer>
+  </main>
+
+  <noscript>Enable JavaScript to view this map.</noscript>
+
+  <script src="./config.js"></script>
+
+  <script>
+    const features = document.getElementById('features');
+    const navigation = document.getElementById('chapter-nav');
+    const status = document.getElementById('map-status');
+    const count = document.getElementById('data-count');
+    const clearButton = document.getElementById('clear-selection');
+
+    document.getElementById('title').textContent = config.title;
+    document.getElementById('subtitle').textContent = config.subtitle;
+    document.getElementById('byline').textContent = config.byline;
+    document.title = config.title;
+
+    // LAB 7 STEP 1: Build sections from config.chapters.
+    config.chapters.forEach((chapter, index) => {
+      const section = document.createElement('section');
+
+      section.id = chapter.id;
+      section.className = 'step';
+      section.dataset.index = index;
+      section.dataset.alignment = chapter.alignment || 'left';
+      section.setAttribute('aria-labelledby', chapter.id + '-title');
+
+      const card = document.createElement('div');
+      card.className = 'chapter-card';
+
+      const number = document.createElement('p');
+      number.className = 'chapter-number';
+      number.textContent =
+        'CHAPTER ' + (index + 1) + ' / ' + config.chapters.length;
+
+      const heading = document.createElement('h2');
+      heading.id = chapter.id + '-title';
+      heading.textContent = chapter.title;
+
+      const description = document.createElement('p');
+      description.className = 'description';
+      description.textContent = chapter.description;
+
+      card.append(number, heading, description);
+      section.appendChild(card);
+      features.appendChild(section);
+
+      const link = document.createElement('a');
+      link.href = '#' + chapter.id;
+      link.textContent = chapter.label;
+      navigation.appendChild(link);
+    });
+
+    const steps = [...document.querySelectorAll('.step')];
+    const links = [...navigation.querySelectorAll('a')];
+
+    mapboxgl.accessToken = config.accessToken;
+
+    const map = new mapboxgl.Map({
+      container: 'map',
+      style: config.style,
+      projection: 'mercator',
+      ...config.chapters[0].location,
+      minZoom: 9,
+      maxZoom: 19
+    });
+
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+    map.addControl(
+      new mapboxgl.ScaleControl({ unit: 'metric' }),
+      'bottom-left'
+    );
+
+    function loadJSON(url) {
+      return fetch(url).then(function (response) {
+        if (!response.ok) {
+          throw new Error('Could not load ' + url);
+        }
+
+        return response.json();
+      });
+    }
+
+    // Reuse the same drawing rules on all three maps.
+    function addDataLayers(target, points, streets) {
+      target.addSource('streets', {
+        type: 'geojson',
+        data: streets
+      });
+
+      target.addLayer({
+        id: 'street-lines',
+        type: 'line',
+        source: 'streets',
+        paint: {
+          'line-color': '#819397',
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            10, 0.5,
+            15, 2
+          ],
+          'line-opacity': 0.55
+        }
+      });
+
+      target.addSource('collisions', {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: points
+        }
+      });
+
+      target.addLayer({
+        id: 'collision-points',
+        type: 'circle',
+        source: 'collisions',
+        paint: {
+          'circle-radius': [
+            'interpolate', ['linear'], ['zoom'],
+            10, 3,
+            14, 5,
+            18, 8
+          ],
+          'circle-color': [
+            'match',
+            ['get', 'MAXSEVERITYCODE'],
+            '1', '#e8b44f',
+            '2', '#df7a36',
+            '3', '#c44336',
+            '4', '#702333',
+            '#777777'
+          ],
+          'circle-opacity': 0.85,
+
+          // Style an individual point using feature state.
+          'circle-stroke-color': [
+            'case',
+            ['boolean', ['feature-state', 'selected'], false],
+            '#111111',
+            '#ffffff'
+          ],
+          'circle-stroke-width': [
+            'case',
+            ['boolean', ['feature-state', 'selected'], false],
+            3,
+            0.5
+          ]
+        }
+      });
+    }
+
+    map.on('load', function () {
+      status.textContent = 'Loading collision and street data…';
+
+      Promise.all([
+        loadJSON(config.collisions),
+        loadJSON(config.streets)
+      ]).then(function (datasets) {
+        const collisions = datasets[0];
+        const streets = datasets[1];
+
+        const located = collisions.features.filter(function (feature) {
+          return feature.geometry &&
+            feature.geometry.type === 'Point';
+        });
+
+        // OPTIONAL LAYERS START
+        addDataLayers(map, located, streets);
+
+        let collisionPopup;
+        let selectedId = null;
+
+        function clearSelection() {
+          if (selectedId !== null) {
+            map.setFeatureState(
+              { source: 'collisions', id: selectedId },
+              { selected: false }
+            );
+          }
+
+          selectedId = null;
+          clearButton.disabled = true;
+
+          if (collisionPopup) {
+            collisionPopup.remove();
+          }
+        }
+
+        clearButton.addEventListener('click', clearSelection);
+
+        map.on('click', 'collision-points', function (event) {
+          const feature = event.features[0];
+          const p = feature.properties;
+
+          clearSelection();
+          selectedId = feature.id;
+
+          map.setFeatureState(
+            { source: 'collisions', id: selectedId },
+            { selected: true }
+          );
+
+          clearButton.disabled = false;
+
+          const content = document.createElement('div');
+          content.className = 'popup-details';
+
+          content.textContent =
+            (p.LOCATION || 'Location not recorded') + '\n\n' +
+            'Date: ' + p.date + '\n' +
+            'Severity: ' + (p.MAXSEVERITYDESC || 'Unknown') + '\n' +
+            'Collision type: ' + (p.ST_COLLISIONTYPE || 'Unknown') + '\n' +
+            'Injuries: ' + (p.INJURIES ?? 'Unknown') + '\n' +
+            'Serious injuries: ' + (p.SERIOUSINJURIES ?? 'Unknown') + '\n' +
+            'Fatalities: ' + (p.FATALITIES ?? 'Unknown');
+
+          collisionPopup = new mapboxgl.Popup({ maxWidth: '300px' })
+            .setLngLat(feature.geometry.coordinates)
+            .setDOMContent(content)
+            .addTo(map);
+        });
+
+        map.on('mouseenter', 'collision-points', function () {
+          map.getCanvas().style.cursor = 'pointer';
+        });
+
+        map.on('mouseleave', 'collision-points', function () {
+          map.getCanvas().style.cursor = '';
+        });
+
+        map.on('mousemove', 'street-lines', function (event) {
+          const p = event.features[0].properties;
+
+          document.getElementById('street-name').textContent =
+            'Street: ' + (p.STNAME_ORD || 'Name not recorded');
+        });
+
+        map.on('mouseleave', 'street-lines', function () {
+          document.getElementById('street-name').textContent =
+            'Street: —';
+        });
+
+        // Monthly chart counts all records, including missing coordinates.
+        const monthNames = [
+          'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        ];
+
+        const monthTotals = monthNames.map(function (name, index) {
+          return collisions.features.filter(function (feature) {
+            return feature.properties.month === index + 1;
+          }).length;
+        });
+
+        const maximum = Math.max(...monthTotals);
+        const monthCard = document.querySelector('#months .chapter-card');
+
+        const chartTitle = document.createElement('h3');
+        chartTitle.textContent = 'Recorded collisions by month';
+
+        const chartHint = document.createElement('p');
+        chartHint.className = 'chart-note';
+        chartHint.textContent =
+          'All 2025 records, including those without coordinates. ' +
+          'Bar lengths start at zero. Click a month to filter the map.';
+
+        const chart = document.createElement('div');
+        chart.className = 'month-chart';
+        chart.setAttribute('role', 'group');
+        chart.setAttribute('aria-label', 'Choose a collision month');
+
+        const monthButtons = [];
+
+        monthNames.forEach(function (name, index) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'month-row';
+
+          button.setAttribute('aria-pressed', 'false');
+          button.setAttribute(
+            'aria-label',
+            name + ': ' + monthTotals[index] + ' collision records'
+          );
+
+          const label = document.createElement('span');
+          label.textContent = name;
+
+          const track = document.createElement('span');
+          track.className = 'bar-track';
+          track.setAttribute('aria-hidden', 'true');
+
+          const bar = document.createElement('span');
+          bar.className = 'month-bar';
+          bar.style.width = (monthTotals[index] / maximum * 100) + '%';
+
+          const value = document.createElement('span');
+          value.className = 'month-value';
+          value.textContent = monthTotals[index];
+
+          track.appendChild(bar);
+          button.append(label, track, value);
+          chart.appendChild(button);
+          monthButtons.push(button);
+
+          button.addEventListener('click', function () {
+            selectMonth(index + 1);
+          });
+        });
+
+        const reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'reset-month';
+        reset.textContent = 'Show all year';
+
+        reset.addEventListener('click', function () {
+          selectMonth(0);
+        });
+
+        const summary = document.createElement('p');
+        summary.className = 'month-summary';
+        summary.setAttribute('role', 'status');
+
+        monthCard.append(
+          chartTitle, chartHint, chart, reset, summary
+        );
+
+        function selectMonth(month) {
+          clearSelection();
+
+          if (month === 0) {
+            map.setFilter('collision-points', null);
+          } else {
+            map.setFilter('collision-points', [
+              '==', ['get', 'month'], month
+            ]);
+          }
+
+          const records = collisions.features.filter(function (feature) {
+            return month === 0 || feature.properties.month === month;
+          });
+
+          const mapped = located.filter(function (feature) {
+            return month === 0 || feature.properties.month === month;
+          });
+
+          const label = month === 0
+            ? 'All year'
+            : monthNames[month - 1];
+
+          const message =
+            label + ': ' +
+            records.length.toLocaleString() + ' records; ' +
+            mapped.length.toLocaleString() + ' mapped; ' +
+            (records.length - mapped.length).toLocaleString() +
+            ' without coordinates.';
+
+          summary.textContent = message;
+          count.textContent = message;
+
+          monthButtons.forEach(function (button, index) {
+            button.setAttribute(
+              'aria-pressed',
+              String(index + 1 === month)
+            );
+          });
+
+          reset.disabled = month === 0;
+        }
+
+        selectMonth(0);
+
+        // Supplementary maps use all-year data.
+        function createLocalMap(container, center, messageId) {
+          const message = document.getElementById(messageId);
+
+          try {
+            const localMap = new mapboxgl.Map({
+              container: container,
+              style: config.style,
+              projection: 'mercator',
+              center: center,
+              zoom: 13.8,
+              pitch: 0,
+              bearing: 0,
+              interactive: false
+            });
+
+            localMap.addControl(
+              new mapboxgl.ScaleControl({ unit: 'metric' }),
+              'bottom-left'
+            );
+
+            // Keep nearby features to reduce local data size.
+            function nearby(coordinates) {
+              return Math.abs(coordinates[0] - center[0]) < 0.06 &&
+                Math.abs(coordinates[1] - center[1]) < 0.04;
+            }
+
+            const localPoints = located.filter(function (feature) {
+              return nearby(feature.geometry.coordinates);
+            });
+
+            const localStreets = {
+              type: 'FeatureCollection',
+              features: streets.features.filter(function (feature) {
+                return feature.geometry &&
+                  feature.geometry.coordinates.some(nearby);
+              })
+            };
+
+            localMap.on('load', function () {
+              addDataLayers(localMap, localPoints, localStreets);
+              message.textContent = 'All year · Zoom 13.8 · North up';
+            });
+
+            localMap.on('error', function () {
+              message.textContent =
+                'A local map resource could not load. Check the connection.';
+            });
+          } catch (error) {
+            console.error(error);
+            message.textContent = 'Local map could not start.';
+          }
+        }
+
+        createLocalMap(
+          'downtown-map',
+          [-122.337, 47.608],
+          'downtown-status'
+        );
+
+        createLocalMap(
+          'university-map',
+          [-122.313, 47.661],
+          'university-status'
+        );
+
+        // OPTIONAL LAYERS END
+
+        // LAB 7 STEP 2 START
+        let activeIndex = -1;
+
+        function moveMap(index, immediately = false) {
+          const chapter = config.chapters[index];
+
+          map.stop();
+
+          if (immediately || chapter.mapAnimation === 'jumpTo') {
+            map.jumpTo(chapter.location);
+            return;
+          }
+
+          const options = {
+            ...chapter.location,
+            duration: config.transitionDuration,
+            essential: true,
+            easing: t => t * t * (3 - 2 * t)
+          };
+
+          if (chapter.mapAnimation === 'easeTo') {
+            map.easeTo(options);
+          } else {
+            map.flyTo(options);
+          }
+        }
+
+        function activateChapter(index, immediately = false) {
+          if (index === activeIndex) return;
+
+          activeIndex = index;
+          clearSelection();
+
+          if (config.chapters[index].id !== 'months') {
+            selectMonth(0);
+          }
+
+          steps.forEach((step, i) => {
+            step.classList.toggle('active', i === index);
+          });
+
+          links.forEach((link, i) => {
+            if (i === index) {
+              link.setAttribute('aria-current', 'step');
+            } else {
+              link.removeAttribute('aria-current');
+            }
+          });
+
+          moveMap(index, immediately);
+        }
+
+        document.body.classList.add('is-interactive');
+        activateChapter(0, true);
+        // LAB 7 STEP 2 END
+
+        // LAB 7 STEP 3 START
+        let observer;
+
+        function observeChapters() {
+          if (observer) observer.disconnect();
+
+          const visible = new Set();
+          const margin = Math.floor(window.innerHeight * 0.45);
+
+          observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                visible.add(entry.target);
+              } else {
+                visible.delete(entry.target);
+              }
+            });
+
+            const distance = section => {
+              const rect = section.getBoundingClientRect();
+
+              return Math.abs(
+                (rect.top + rect.bottom) / 2 -
+                window.innerHeight / 2
+              );
+            };
+
+            const nearest = [...visible].sort(
+              (a, b) => distance(a) - distance(b)
+            )[0];
+
+            if (nearest) {
+              activateChapter(Number(nearest.dataset.index));
+            }
+          }, {
+            root: null,
+            rootMargin:
+              '-' + margin + 'px 0px -' + margin + 'px 0px',
+            threshold: 0
+          });
+
+          steps.forEach(step => observer.observe(step));
+        }
+
+        observeChapters();
+        window.addEventListener('resize', observeChapters);
+        // LAB 7 STEP 3 END
+
+        status.hidden = true;
+      }).catch(function (error) {
+        console.error(error);
+
+        status.textContent =
+          'Data or page setup failed. Check data filenames and the console.';
+
+        status.hidden = false;
+        count.textContent = 'Data unavailable.';
+      });
+    });
+
+    map.on('error', function () {
+      status.textContent =
+        'A map resource could not load. Check the connection and Mapbox token.';
+
+      status.hidden = false;
+    });
+  </script>
+</body>
+</html>

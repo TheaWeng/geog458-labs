@@ -1,0 +1,23 @@
+{
+  "dataset": "Seattle Streets",
+  "source_url": "https://catalog.data.gov/dataset/seattle-streets",
+  "source_file": "Seattle_Streets_1_-1255100050925480836(1).geojson",
+  "source_sha256": "13d78395a148b320896cb2ae51f5ad72234b45dd4d388e7ef7670f726e32ff4b",
+  "feature_count": 23889,
+  "geometry_type": "LineString",
+  "original_crs": "EPSG:2926",
+  "output_crs": "EPSG:4326 (WGS 84 longitude, latitude)",
+  "processing": [
+    "Transformed coordinates using GDAL/PROJ from EPSG:2926 to EPSG:4326.",
+    "Rounded transformed longitude/latitude coordinates to 7 decimal places.",
+    "Retained all street features without filtering or geometry simplification.",
+    "Kept OBJECTID, COMPKEY, UNITDESC, STNAME_ORD, ARTCLASS, ARTDESCRIPT, STATUS; feature ID is OBJECTID."
+  ],
+  "use_note": "Street reference layer from the supplied download, not a historical reconstruction of 2025 streets. Do not interpret this snapshot as verified 2025 road conditions.",
+  "bounds": [
+    -122.4338527,
+    47.4852599,
+    -122.2279045,
+    47.7341482
+  ]
+}
